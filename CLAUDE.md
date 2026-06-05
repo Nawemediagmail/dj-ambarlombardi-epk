@@ -135,7 +135,8 @@ To create a new EPK (e.g., for a different artist):
 5. Configure custom domain + Cloudflare DNS
 6. Set admin password in EPK.admin.password
 
-A script automating this is planned (`dj-epk-setup` skill).
+Use the `/dj-epk-new` skill in Claude Code — automates the full setup end-to-end.
+Template repo: https://github.com/Nawemediagmail/dj-epk-template
 
 ## Notes
 
