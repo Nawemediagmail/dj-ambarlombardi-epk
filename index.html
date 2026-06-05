@@ -490,8 +490,6 @@ footer{position:relative;z-index:2;border-top:1px solid var(--line);background:r
 }
 </script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-
 <script>
 /* ═══════════════════════════════════════════════════════
    DATA LAYER  — swap localStorage stubs for Supabase here
@@ -503,9 +501,7 @@ footer{position:relative;z-index:2;border-top:1px solid var(--line);background:r
 */
 const _SB_URL = 'https://qbpjuuesgsrotsagorcr.supabase.co';
 const _SB_KEY = 'sb_publishable_HG3_rBYqqHIZHSfXVlaARA_clc2nNOf';
-const _sb = window.supabase ? window.supabase.createClient(_SB_URL, _SB_KEY) : null;
-// Analytics: track EPK views (non-blocking)
-if(_sb) _sb.from('epk_views').insert({slug:'ambar-lombardi',viewed_at:new Date().toISOString()}).catch(()=>{});
+let _sb = null; // initialized async after first render
 const DL = {
   KEY:'epk_ambar_v2',
   TS:'epk_ambar_v2_ts',
@@ -1206,8 +1202,18 @@ function exportHTML(){
 /* ── INIT ────────────────────────────────────────────── */
 renderAll();
 if(isAuth)showPanel();
-// Sync latest data from Supabase (non-blocking)
-DL.sync().then(remote=>{if(remote){EPK=remote;renderAll();}}).catch(()=>{});
+// Load Supabase async after render — page never freezes waiting for CDN
+(function(){
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+  s.async=true;
+  s.onload=function(){
+    _sb=supabase.createClient(_SB_URL,_SB_KEY);
+    _sb.from('epk_views').insert({slug:'ambar-lombardi',viewed_at:new Date().toISOString()}).catch(()=>{});
+    DL.sync().then(remote=>{if(remote){EPK=remote;renderAll();}}).catch(()=>{});
+  };
+  document.head.appendChild(s);
+})();
 </script>
 </body>
 </html>
