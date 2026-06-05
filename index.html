@@ -506,16 +506,26 @@ const _SB_KEY = 'sb_publishable_HG3_rBYqqHIZHSfXVlaARA_clc2nNOf';
 const _sb = window.supabase ? window.supabase.createClient(_SB_URL, _SB_KEY) : null;
 const DL = {
   KEY:'epk_ambar_v2',
+  TS:'epk_ambar_v2_ts',
   load(){ try{const d=localStorage.getItem(this.KEY);return d?JSON.parse(d):null}catch(e){return null} },
   save(d){
-    try{localStorage.setItem(this.KEY,JSON.stringify(d))}catch(e){}
-    if(_sb) _sb.from('epk').upsert({slug:'ambar-lombardi',data:d}).catch(()=>{});
+    const ts=new Date().toISOString();
+    try{localStorage.setItem(this.KEY,JSON.stringify(d));localStorage.setItem(this.TS,ts)}catch(e){}
+    if(_sb) _sb.from('epk').upsert({slug:'ambar-lombardi',data:d,updated_at:ts}).catch(()=>{});
   },
   async sync(){
     if(!_sb) return null;
     try{
-      const {data,error}=await _sb.from('epk').select('data').eq('slug','ambar-lombardi').single();
-      if(data&&!error){localStorage.setItem(this.KEY,JSON.stringify(data.data));return data.data;}
+      const {data,error}=await _sb.from('epk').select('data,updated_at').eq('slug','ambar-lombardi').single();
+      if(data&&!error){
+        const remoteTs=new Date(data.updated_at).getTime();
+        const localTs=new Date(localStorage.getItem(this.TS)||0).getTime();
+        if(remoteTs>localTs){
+          localStorage.setItem(this.KEY,JSON.stringify(data.data));
+          localStorage.setItem(this.TS,data.updated_at);
+          return data.data;
+        }
+      }
     }catch(e){}
     return null;
   }
